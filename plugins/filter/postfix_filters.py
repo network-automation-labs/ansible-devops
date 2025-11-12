@@ -1,6 +1,8 @@
 """Filter plugins for the postfix role."""
 
+
 def postfix_relay_host(relay_dict: dict):
+    """Create a relay host string with optional port."""
     relay_host = relay_dict["host"]
     try:
         relay_port = relay_dict["port"]
@@ -11,8 +13,9 @@ def postfix_relay_host(relay_dict: dict):
     return f"[{relay_host}]"
 
 
-class FilterModule(object):
+class FilterModule:
+    """Jinja2 filters for postfix."""
+
     def filters(self):
-        return {
-            "postfix_relay_host": postfix_relay_host
-        }
+        """Return the dictionary of filters."""
+        return {"postfix_relay_host": postfix_relay_host}

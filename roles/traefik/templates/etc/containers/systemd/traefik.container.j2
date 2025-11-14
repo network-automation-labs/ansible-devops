@@ -1,6 +1,6 @@
 [Unit]
-After=traefik-http.socket traefik-https.socket traefik-api.socket
-Requires=traefik-http.socket traefik-https.socket traefik-api.socket
+After=traefik-http.socket traefik-https.socket traefik-api.socket{% if traefik_docker_enabled %} docker.service{% endif %}
+Requires=traefik-http.socket traefik-https.socket traefik-api.socket{% if traefik_docker_enabled %} docker.service{% endif %}
 
 [Service]
 Sockets=traefik-http.socket traefik-https.socket traefik-api.socket
@@ -9,7 +9,7 @@ Sockets=traefik-http.socket traefik-https.socket traefik-api.socket
 Image=docker.io/library/traefik
 AutoUpdate=registry
 Network=traefik.network
-{% if traefik_docker_enabled | default(false) %}
+{% if traefik_docker_enabled %}
 Network=legacy-traefik.network:ip={{ traefik_legacy_network | ansible.utils.ipaddr('-2') | ansible.utils.ipaddr('address') }}
 {% endif %}
 Notify=true
@@ -17,6 +17,6 @@ Notify=true
 Volume=/etc/traefik:/etc/traefik
 Volume=/etc/ssl/private/{{ inventory_hostname}}.pem:/etc/ssl/private/{{ inventory_hostname}}.pem
 Volume=/etc/ssl/certs/{{ inventory_hostname}}.pem:/etc/ssl/certs/{{ inventory_hostname}}.pem
-{% if traefik_docker_enabled | default(false) %}
+{% if traefik_docker_enabled %}
 Volume=/var/run/docker.sock:/var/run/docker.sock
 {% endif %}

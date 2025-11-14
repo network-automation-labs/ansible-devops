@@ -85,7 +85,7 @@ table inet filter {
     type filter hook output priority filter - 1; policy accept;
 
     jump explicit-output
-    ct state { invalid } log prefix "{{ nftables.log_prefix }}(DROP:invalid) " drop
+    ct state { invalid } log prefix "{{ nft_config.log_prefix }}(DROP:invalid) " drop
     ct state { established, related } accept
   }
 

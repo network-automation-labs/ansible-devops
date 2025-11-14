@@ -1,17 +1,22 @@
 ---
-- name: Add sudo group
-  group: >
-    name=sudo
-    system=yes
+- name: "Add sudo group"
+  ansible.builtin.group:
+    name: "sudo"
+    system: true
 
-- name: Updated sudoers file
-  lineinfile: 
-    dest: /etc/sudoers 
+- name: "Update sudoers file"
+  ansible.builtin.lineinfile:
+    dest: "/etc/sudoers"
     line: "{{ item }}"
     state: present
   with_items:
-    - "%sudo\tALL=(ALL:ALL) ALL"
+    - "%sudo\tALL=(ALL:ALL) ALL" # noqa: no-tabs
     - "#includedir /etc/sudoers.d"
 
-- name: Set ansible user's sudo defaults
-  template: src=etc/sudoers.d/ansible.j2 dest=/etc/sudoers.d/ansible owner=root group=root mode=0440
+- name: "Set ansible user's sudo defaults"
+  ansible.builtin.template:
+    src: "etc/sudoers.d/ansible.j2"
+    dest: "/etc/sudoers.d/ansible"
+    owner: "root"
+    group: "root"
+    mode: "0440"

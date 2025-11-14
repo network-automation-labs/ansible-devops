@@ -1,19 +1,18 @@
 ---
 - name: "Gathering Facts about system services"
-  service_facts:
+  ansible.builtin.service_facts:
 
 - name: "Gathering Network Facts"
-  setup:
+  ansible.builtin.setup:
     gather_subset:
       - "network"
 
 - name: "Install NFTables"
-  package:
+  ansible.builtin.package:
     name: "nftables"
-    state: "latest"
 
 - name: "Create config directories"
-  file:
+  ansible.builtin.file:
     path: "/etc/nftables.d"
     state: "directory"
     owner: "root"
@@ -21,7 +20,7 @@
     mode: "0700"
 
 - name: "Copy Main Config"
-  template:
+  ansible.builtin.template:
     src: "etc/nftables.conf.j2"
     dest: "/etc/nftables.conf"
     owner: "root"
@@ -30,7 +29,7 @@
   notify: "restart nft"
 
 - name: "Copy Service Configs"
-  template:
+  ansible.builtin.template:
     src: "{{ item }}.j2"
     dest: "/{{ item }}"
     owner: "root"
@@ -45,8 +44,11 @@
     - "etc/nftables.d/999-log.conf"
 
 - name: "Disable default firewall services"
-  service: "name={{ item }} enabled=no state=stopped"
-  ignore_errors: "yes"
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: false
+    state: "stopped"
+  failed_when: false
   when: "item in ansible_facts['services']"
   with_items:
     - "iptables"
@@ -55,4 +57,4 @@
     - "ferm"
 
 - name: "Setup logging"
-  include_tasks: "log.yml"
+  ansible.builtin.include_tasks: "log.yml"

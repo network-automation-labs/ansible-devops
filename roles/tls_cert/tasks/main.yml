@@ -2,22 +2,22 @@
 - name: "100 - Create or Load Private Key"
   network_automation_labs.devops.tls_private_key:
     curve: "secp384r1"
-    path: "{{ _tls_vars.key.dir }}/{{ _tls_vars.key.filename }}"
+    path: "{{ tls_cert_merged_config.key.dir }}/{{ tls_cert_merged_config.key.filename }}"
     size: 256
     type: "ECC"
-  register: tls_cert
+  register: tls_cert_private_key
 
 - name: "200 - Create Certificate Signing Request"
   network_automation_labs.devops.tls_csr:
-    private_key_content: "{{ tls_cert.private_key_content }}"
-    options: "{{ _tls_vars.csr }}"
-  register: csr
+    private_key_content: "{{ tls_cert_private_key.private_key_content }}"
+    options: "{{ tls_cert_merged_config.csr }}"
+  register: tls_cert_csr
 
 - name: "300 - Create Certificate"
   network_automation_labs.devops.tls_certificate:
-    path: "{{ _tls_vars.cert.dir }}/{{ _tls_vars.cert.filename }}"
-    csr_content: "{{ csr.content }}"
-    acme_directory: "{{ _tls_vars.acme.directory }}"
-    acme_account_email: "{{ tls.acme.account_email }}"
-    acme_account_key: "{{ tls.acme.account_key }}"
-    dns_provider: "{{ _tls_vars.dns_provider }}"
+    path: "{{ tls_cert_merged_config.cert.dir }}/{{ tls_cert_merged_config.cert.filename }}"
+    csr_content: "{{ tls_cert_csr.content }}"
+    acme_directory: "{{ tls_cert_acme_directories[tls_cert_merged_config.acme.directory] }}"
+    acme_account_email: "{{ tls_cert_merged_config.acme.account_email }}"
+    acme_account_key: "{{ tls_cert_merged_config.acme.account_key }}"
+    dns_provider: "{{ tls_cert_merged_config.dns_provider }}"

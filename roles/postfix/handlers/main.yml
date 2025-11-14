@@ -1,11 +1,21 @@
 ---
-- name: restart postfix
-  service: name=postfix state=restarted enabled=yes
+- name: "Restart Postfix"
+  listen: "restart postfix"
+  ansible.builtin.service:
+    name: "postfix"
+    state: "restarted"
+    enabled: true
 
-- name: "rebuild aliases"
-  command: "newaliases"
+# TODO: Detect if the aliases actually changed
+- name: "Rebuild Aliases"
+  listen: "rebuild aliases"
+  ansible.builtin.command: "newaliases"
+  changed_when: true
   notify: "restart postfix"
 
-- name: "rebuild sasl database"
-  command: "postmap hash:/etc/postfix/sasl_passwd"
+# TODO: Detect if the passwd file actually changed
+- name: "Rebuild SASL Database"
+  listen: "rebuild sasl database"
+  ansible.builtin.command: "postmap hash:/etc/postfix/sasl_passwd"
+  changed_when: true
   notify: "restart postfix"

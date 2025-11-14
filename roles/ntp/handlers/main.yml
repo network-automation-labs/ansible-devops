@@ -1,4 +1,7 @@
 ---
-- name: restart chrony
-  service: name=chrony state=restarted enabled=yes
-
+- name: "Restart Chrony"
+  listen: "restart chrony"
+  ansible.builtin.service:
+    name: "chrony"
+    state: "restarted"
+    enabled: true

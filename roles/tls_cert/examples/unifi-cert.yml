@@ -5,9 +5,9 @@
 - name: Deploy letsencrypt certs to unifi controller
   hosts: unifi
   become: true
-  become_method: su
+  become_method: "ansible.builtin.su"
   vars:
-    tls:
+    tls_cert_config:
       acme:
         account_email: "{{ vault_acme_account_email }}"
         account_key: "{{ vault_acme_account_key }}"
@@ -18,39 +18,46 @@
           domain: "{{ vault_digital_ocean.domain }}"
 
   roles:
-    - tls-cert
+    - "network_automation_labs.devops.tls_cert"
 
 # Once the certs are signed, they are copied to the appropriate
 # directory on a Unifi controller and nginx is restarted.
 - name: Copy certificate and key to unifi directory
   hosts: unifi
   become: true
-  become_method: su
+  become_method: "ansible.builtin.su"
+  handlers:
+    - name: "Restart NGINX"
+      listen: "restart nginx"
+      ansible.builtin.systemd_service:
+        state: restarted
+        name: nginx
   vars:
     ansible_user: "{{ vault_unifi_user }}"
     ansible_become_pass: "{{ vault_unifi_password }}"
     cert_files:
-      - { src: "/etc/ssl/private/{{ inventory_hostname }}.pem", dest: "/data/unifi-core/config/unifi-core.key" }
-      - { src: "/etc/ssl/certs/{{ inventory_hostname }}.pem", dest: "/data/unifi-core/config/unifi-core.crt" }
+      - src: "/etc/ssl/private/{{ inventory_hostname }}.pem"
+        dest: "/data/unifi-core/config/unifi-core.key"
+      - src: "/etc/ssl/certs/{{ inventory_hostname }}.pem"
+        dest: "/data/unifi-core/config/unifi-core.crt"
   tasks:
-    - file:
+    - name: "Remove config files immutable flag"
+      ansible.builtin.file:
         path: "{{ item.dest }}"
         attributes: "-i"
       with_items: "{{ cert_files }}"
 
-    - copy:
+    - name: "Generate host cert files"
+      ansible.builtin.copy:
         src: "{{ item.src }}"
         dest: "{{ item.dest }}"
         remote_src: true
+        mode: "0644"
       with_items: "{{ cert_files }}"
-      register: "cert_files_copy"
+      notify: "restart nginx"
 
-    - file:
+    - name: "Set config files to immutable"
+      ansible.builtin.file:
         path: "{{ item.dest }}"
         attributes: "+i"
       with_items: "{{ cert_files }}"
-
-    - ansible.builtin.systemd_service:
-        state: restarted
-        name: nginx
-      when: "cert_files_copy.changed"

@@ -1,5 +1,5 @@
 ---
-tls:
+tls_cert_default_config:
   acme:
     account_email: null
     account_key: null
@@ -8,8 +8,21 @@ tls:
     digital_ocean:
       oauth_token: null
       domain: null
-  key: {}
+  key:
+    dir: "/etc/ssl/private"
+    filename: "{{ inventory_hostname }}.pem"
+    p12_filename: "{{ inventory_hostname }}.p12"
+    size: 256
+    type: "ECC"
+    curve: "secp384r1"
+  cert:
+    dir: "/etc/ssl/certs"
+    filename: "{{ inventory_hostname }}.pem"
   csr: {}
-  cert: {}
-  pkcs12: {}
+  pkcs12:
+    passphrase: ""
+    friendly_name: "{{ inventory_hostname }}"
 
+tls_cert_acme_directories:
+  staging: "https://acme-staging-v02.api.letsencrypt.org/directory"
+  production: "https://acme-v02.api.letsencrypt.org/directory"

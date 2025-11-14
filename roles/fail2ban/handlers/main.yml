@@ -1,6 +1,7 @@
 ---
-- name: "restart fail2ban"
-  service: 
+- name: "Restart fail2ban"
+  listen: "restart fail2ban"
+  ansible.builtin.service:
     name: "fail2ban"
     state: "restarted"
     enabled: "yes"

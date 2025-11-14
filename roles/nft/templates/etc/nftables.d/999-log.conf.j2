@@ -3,7 +3,7 @@
 table inet filter {
   chain input {
     {% if firewall_enabled %}
-    log prefix "{{ nftables.log_prefix }}(DROP:default) "
+    log prefix "{{ nft_config.log_prefix }}(DROP:default) "
     {% endif %}
   }
 }

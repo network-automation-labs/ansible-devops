@@ -1,6 +1,9 @@
+---
 - name: Remove ntp if it is installed
-  package: name=ntp state=absent
+  ansible.builtin.package:
+    name: "ntp"
+    state: "absent"
 
 - name: Install Chrony
-  package: name=chrony
-
+  ansible.builtin.package:
+    name: "chrony"

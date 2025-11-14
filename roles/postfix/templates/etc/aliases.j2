@@ -1,4 +1,4 @@
 # {{ ansible_managed }}
-{% for user, aliases in postfix.aliases | default({}) %}
+{% for user, aliases in postfix_config.aliases | default({}) %}
 {{ user }}: {{ aliases | join(", ") }}
 {% endfor %}

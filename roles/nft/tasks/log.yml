@@ -1,29 +1,29 @@
 ---
 - name: "Look for /etc/rsyslog.d directory"
-  stat:
+  ansible.builtin.stat:
     path: "/etc/rsyslog.d"
-  register: "rsyslog"
+  register: "nft_rsyslog"
 
 - name: "Setup rsyslog firewall log"
-  template: 
+  ansible.builtin.template:
     src: "etc/rsyslog.d/20-firewall.conf.j2"
     dest: "/etc/rsyslog.d/20-firewall.conf"
     owner: "root"
     group: "root"
     mode: "0644"
   notify: "restart rsyslog"
-  when: "rsyslog.stat.exists"
+  when: "nft_rsyslog.stat.exists"
 
 - name: "Look for /etc/logrotate.d directory"
-  stat:
+  ansible.builtin.stat:
     path: "/etc/logrotate.d"
-  register: "logrotate"
+  register: "nft_logrotate"
 
 - name: "Setup firewall log rotate"
-  template: 
+  ansible.builtin.template:
     src: "etc/logrotate.d/firewall.j2"
     dest: "/etc/logrotate.d/firewall"
     owner: "root"
     group: "root"
     mode: "0644"
-  when: "logrotate.stat.exists"
+  when: "nft_logrotate.stat.exists"

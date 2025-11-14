@@ -1,0 +1,33 @@
+---
+argument_specs:
+  main:
+    description: "Argument specifications for postfix role"
+    options:
+      postfix_config:
+        description: "Postfix Configuration"
+        type: "dict"
+        required: true
+        options:
+          relay:
+            type: "dict"
+            required: true
+            options:
+              host:
+                description: "The host to relay mail to."
+                type: "str"
+                required: true
+              port:
+                description: "Custom port for relay."
+                type: "str"
+                required: false
+              auth:
+                description: "Authentication configuration for mail relay."
+                type: "dict"
+                required: false
+                options:
+                  username:
+                    type: "str"
+                    required: false
+                  password:
+                    type: "str"
+                    required: true

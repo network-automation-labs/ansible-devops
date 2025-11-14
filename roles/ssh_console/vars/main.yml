@@ -1,5 +1,5 @@
 ---
-ssh_console:
+ssh_console_config:
   RedHat:
     service: "sshd"
   Debian:

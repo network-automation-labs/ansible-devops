@@ -1,4 +1,4 @@
 # {{ ansible_managed }}
-{% if postfix.relay.auth %}
-{{ postfix.relay | network_automation_labs.devops.postfix_relay_host }}   {{ postfix.relay.auth.username }}:{{ postfix.relay.auth.password }}
+{% if postfix_config.relay.auth %}
+{{ postfix_config.relay | network_automation_labs.devops.postfix_relay_host }}   {{ postfix_config.relay.auth.username }}:{{ postfix_config.relay.auth.password }}
 {% endif %}

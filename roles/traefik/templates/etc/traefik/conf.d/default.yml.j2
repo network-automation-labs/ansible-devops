@@ -23,10 +23,10 @@ http:
       redirectScheme:
         scheme: https
     adminAuth:
-      digestAuth:
+      basicAuth:
         users:
           {% for user in traefik_config.admin_accounts %}
-          - "{{ user.username }}:traefik:{{ user.password | password_hash(hashtype='bcrypt') }}"
+          - "{{ user.username }}:{{ user.password | password_hash(hashtype='bcrypt') }}"
           {% endfor %}
     securityHeaders:
       headers:

@@ -90,6 +90,7 @@
         state: "started"
       with_items:
         - "podman.service"
+        - "podman-restart.service"
         - "traefik-watch.service"
 
     - name: "Look for pre-existing rootless Traefik Network"

@@ -1,0 +1,16 @@
+[Unit]
+Description={{ service_user_facts.name }} Service
+Requires=podman.service
+After=podman.service
+
+[Service]
+# Type=oneshot
+RemainAfterExit=true
+WorkingDirectory={{ service_user_facts.home }}
+User={{ service_user_facts.name }}
+ExecStart=/usr/bin/docker compose -f {{ docker_compose_files | join("-f ")}} up --remove-orphans
+# ExecStop=/usr/bin/docker compose -f {{ docker_compose_files | join("-f ")}} down
+Environment="DOCKER_HOST=unix:///run/user/{{ service_user_facts.uid }}/podman/podman.sock"
+
+[Install]
+WantedBy=multi-user.target

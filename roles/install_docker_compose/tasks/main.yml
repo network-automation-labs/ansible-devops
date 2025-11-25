@@ -6,4 +6,3 @@
   ansible.builtin.package:
     name:
       - docker-compose-plugin
-      - python3-compose

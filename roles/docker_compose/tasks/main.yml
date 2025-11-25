@@ -7,7 +7,7 @@
   ansible.builtin.include_role:
     name: network_automation_labs.devops.service_user
   vars:
-    service_user: "{{ docker_compose.user }}"
+    service_user: "{{ docker_compose_config.user }}"
 
 - name: Create Config Directories
   ansible.builtin.file:
@@ -16,7 +16,7 @@
     owner: "{{ service_user_facts.name }}"
     group: "{{ service_user_facts.name }}"
     mode: "0750"
-  with_items: "{{ docker_compose.directories | default([]) }}"
+  with_items: "{{ docker_compose_config.directories | default([]) }}"
 
 - name: Create config
   ansible.builtin.template:
@@ -25,10 +25,10 @@
     owner: "{{ service_user_facts.name }}"
     group: "{{ service_user_facts.name }}"
     mode: "0640"
-  with_items: "{{ docker_compose.templates | default([]) }}"
+  with_items: "{{ docker_compose_config.templates | default([]) }}"
 
 - name: "Retrieve Upstream Compose Files"
-  when: "docker_compose.upstream_definitions is defined"
+  when: "docker_compose_config.upstream_definitions is defined"
   block:
     - name: "Fetch Compose File"
       ansible.builtin.get_url:
@@ -37,18 +37,18 @@
         owner: "{{ service_user_facts.name }}"
         group: "{{ service_user_facts.name }}"
         mode: "0640"
-      with_items: "{{ docker_compose.upstream_definitions | default([]) }}"
+      with_items: "{{ docker_compose_config.upstream_definitions | default([]) }}"
     - name: "Record Compose File Name"
       ansible.builtin.set_fact:
-        docker_compose_files: "{{ docker_compose_files + (docker_compose.upstream_definitions | map(attribute='name')) }}"
+        docker_compose_files: "{{ docker_compose_files + (docker_compose_config.upstream_definitions | map(attribute='name')) }}"
 
 - name: "Create Main Compose File"
-  when: "docker_compose.definition is defined"
+  when: "docker_compose_config.definition is defined"
   block:
     - name: "Generate Compose File From Definition"
       ansible.builtin.copy:
         dest: "{{ service_user_facts.home }}/docker-compose.yml"
-        content: "{{ docker_compose.definition | to_nice_yaml(indent=4) }}"
+        content: "{{ docker_compose_config.definition | to_nice_yaml(indent=4) }}"
         owner: "{{ service_user_facts.name }}"
         group: "{{ service_user_facts.name }}"
         mode: "0640"
@@ -57,11 +57,11 @@
         docker_compose_files: "{{ docker_compose_files + ['docker-compose.yml'] }}"
 
 - name: "Create Main Compose File From Template"
-  when: "docker_compose.definition_template is defined"
+  when: "docker_compose_config.definition_template is defined"
   block:
     - name: "Generate Compose File"
       ansible.builtin.template:
-        src: "{{ docker_compose.definition_template }}"
+        src: "{{ docker_compose_config.definition_template }}"
         dest: "{{ service_user_facts.home }}/docker-compose.yml"
         owner: "{{ service_user_facts.name }}"
         group: "{{ service_user_facts.name }}"
@@ -81,3 +81,34 @@
     remove_orphans: true
     files: "{{ docker_compose_files }}"
     project_src: "{{ service_user_facts.home }}"
+  when: "docker_compose_config.launch | default(false)"
+
+- name: "Setup Systemd Unit"
+  become: true
+  when: "docker_compose_config.launch_via_systemd | default(false)"
+  block:
+    - name: "Write Systemd Unit File"
+      ansible.builtin.template:
+        src: "service.unit.j2"
+        dest: "/usr/lib/systemd/system/{{ service_user_facts.name }}.service"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+
+    - name: "Enable and Start the Service"
+      ansible.builtin.systemd_service:
+        name: "{{ service_user_facts.name }}.service"
+        daemon_reload: true
+        enabled: true
+        state: "started"
+
+    - name: "Disable the Restart Service"
+      become: true
+      become_user: "{{ service_user_facts.name }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ service_user_facts.uid }}"
+      ansible.builtin.systemd_service:
+        scope: "user"
+        name: "podman-restart.service"
+        enabled: false
+        state: "stopped"

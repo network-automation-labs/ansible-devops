@@ -3,10 +3,16 @@ argument_specs:
   main:
     description: "Argument specifications for docker_compose role"
     options:
-      docker_compose:
+      docker_compose_config:
         type: "dict"
         required: true
         options:
+          launch:
+            type: bool
+            default: false
+          launch_via_systemd:
+            type: bool
+            default: true
           user:
             type: "dict"
             required: true
@@ -55,5 +61,6 @@ argument_specs:
                 type: "str"
                 required: true
         mutually_exclusive:
-          - "definition"
-          - "definition_template"
+          - ["definition", "definition_template"]
+          - ["launch", "launch_via_systemd"]
+

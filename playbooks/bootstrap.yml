@@ -1,6 +1,6 @@
 # Bootstrap a new server with the baseline toolset needed
 # for management.
-- name: "Bootstrap Server"
+- name: "Bootstrap Linux Servers"
   become: true
   hosts: linux
 
@@ -42,11 +42,20 @@
   become: true
   hosts: linux
   roles:
-    - fail2ban
-    - sudo
-    - nft
-    - ssh_console
-    - postfix
-    - ntp
-    - install_docker_compose
-    - podman
+    - "network_automation_labs.devops.nal_repo"
+    - "network_automation_labs.devops.fail2ban"
+    - "network_automation_labs.devops.sudo"
+    - "network_automation_labs.devops.nft"
+    - "network_automation_labs.devops.ssh_console"
+    - "network_automation_labs.devops.postfix"
+    - "network_automation_labs.devops.ntp"
+    - "network_automation_labs.devops.install_docker_compose"
+    - "network_automation_labs.devops.podman"
+
+- name: "Bootstrap Traefik Servers"
+  become: true
+  hosts: traefik
+
+  roles:
+    - "network_automation_labs.devops.tls_cert"
+    - "network_automation_labs.devops.traefik"

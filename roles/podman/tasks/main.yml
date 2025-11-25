@@ -1,7 +1,9 @@
 ---
 - name: "Install Podman"
   ansible.builtin.package:
-    name: podman
+    name:
+      - "podman"
+      - "rootless-netman"
   notify: "systemd daemon-reload"
 
 # NOTE: The following steps are only necessary until a newer Netavark is available

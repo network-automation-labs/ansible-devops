@@ -125,7 +125,6 @@
 - name: "Install Configuration Packages"
   ansible.builtin.package:
     name:
-      - rootless-netman
       - traefik-watch
   notify: "systemd daemon-reload"
 
@@ -136,4 +135,3 @@
     state: "started"
   with_items:
     - "traefik.service"
-    - "rootless-netman.service"

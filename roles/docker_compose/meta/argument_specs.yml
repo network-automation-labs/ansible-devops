@@ -35,6 +35,10 @@ argument_specs:
                 type: "bool"
                 required: false
                 default: true
+              provides_webservice:
+                type: "bool"
+                required: false
+                default: false
           directories:
             type: "list"
             required: false
@@ -49,7 +53,7 @@ argument_specs:
           definition_template:
             required: false
             type: "str"
-          upstream_definitions:
+          remote_definitions:
             required: false
             type: "list"
             elements: "dict"

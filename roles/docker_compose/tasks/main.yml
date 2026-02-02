@@ -15,7 +15,7 @@
     state: "directory"
     owner: "{{ service_user_facts.name }}"
     group: "{{ service_user_facts.name }}"
-    mode: "0750"
+    mode: "0755"
   with_items: "{{ docker_compose_config.directories | default([]) }}"
 
 - name: Create config
@@ -27,8 +27,8 @@
     mode: "0640"
   with_items: "{{ docker_compose_config.templates | default([]) }}"
 
-- name: "Retrieve Upstream Compose Files"
-  when: "docker_compose_config.upstream_definitions is defined"
+- name: "Retrieve Remote Compose Files"
+  when: "docker_compose_config.remote_definitions is defined"
   block:
     - name: "Fetch Compose File"
       ansible.builtin.get_url:
@@ -37,10 +37,10 @@
         owner: "{{ service_user_facts.name }}"
         group: "{{ service_user_facts.name }}"
         mode: "0640"
-      with_items: "{{ docker_compose_config.upstream_definitions | default([]) }}"
+      with_items: "{{ docker_compose_config.remote_definitions | default([]) }}"
     - name: "Record Compose File Name"
       ansible.builtin.set_fact:
-        docker_compose_files: "{{ docker_compose_files + (docker_compose_config.upstream_definitions | map(attribute='name')) }}"
+        docker_compose_files: "{{ docker_compose_files + (docker_compose_config.remote_definitions | map(attribute='name')) }}"
 
 - name: "Create Main Compose File"
   when: "docker_compose_config.definition is defined"

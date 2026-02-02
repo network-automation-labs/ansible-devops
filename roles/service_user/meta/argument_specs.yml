@@ -25,3 +25,7 @@ argument_specs:
             type: "bool"
             required: false
             default: false
+          provides_webservice:
+            type: "bool"
+            required: false
+            default: false

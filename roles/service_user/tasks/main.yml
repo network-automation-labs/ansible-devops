@@ -7,6 +7,13 @@
       shell: "{{ service_user.shell | default('/bin/bash') }}"
       create_home: "{{ service_user.create_home | default(true) }}"
       system: "{{ service_user.system | default(false) }}"
+      groups: ["rootless-netman"]
+      provides_webservice: "{{ service_user.provides_webservice | default(false) }}"
+
+- name: "Add Traefik Group"
+  when: "service_user_facts.provides_webservice"
+  ansible.builtin.set_fact:
+    service_user_facts: "{{ service_user_facts | combine({'groups': service_user_facts['groups'] + ['traefik']}) }}"
 
 - name: Create User
   ansible.builtin.user:
@@ -16,9 +23,7 @@
     system: "{{ service_user_facts.system }}"
     home: "{{ service_user_facts.home }}"
     shell: "{{ service_user_facts.shell }}"
-    groups:
-      - "rootless-netman"
-      - "traefik"
+    groups: "{{ service_user_facts.groups }}"
     append: true
 
 - name: "Copy Profile Env Setup"
@@ -91,16 +96,25 @@
       with_items:
         - "podman.service"
         - "podman-restart.service"
-        - "traefik-watch.service"
 
-    - name: "Look for pre-existing rootless Traefik Network"
-      containers.podman.podman_network_info:
-        name: "systemd-traefik"
-      register: "service_user_network_info"
-      failed_when: false
+    - name: "Enable Traefik Capability"
+      when: "service_user_facts.provides_webservice"
+      block:
+        - name: "Start Traefik Service"
+          ansible.builtin.systemd_service:
+            scope: "user"
+            name: "traefik-watch.service"
+            enabled: "true"
+            state: "started"
 
-    - name: "Create rootless Traefik Network"
-      when: "service_user_network_info.networks is not defined"
-      containers.podman.podman_network:
-        name: "systemd-traefik"
-        driver: "rootless-netman"
+        - name: "Look for pre-existing rootless Traefik Network"
+          containers.podman.podman_network_info:
+            name: "systemd-traefik"
+          register: "service_user_network_info"
+          failed_when: false
+
+        - name: "Create rootless Traefik Network"
+          when: "service_user_network_info.networks is not defined"
+          containers.podman.podman_network:
+            name: "systemd-traefik"
+            driver: "rootless-netman"

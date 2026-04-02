@@ -1,5 +1,7 @@
 from typing import Any
+
 from .types import ActionBaseProtocol
+
 
 class CryptoPluginMixin(ActionBaseProtocol):
     _task_vars: dict

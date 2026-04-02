@@ -1,0 +1,24 @@
+---
+- name: "Setup Service User"
+  ansible.builtin.include_role:
+    name: network_automation_labs.devops.service_user
+  vars:
+    service_user: "{{ container_service_config.user }}"
+
+- name: Create Config Directories
+  ansible.builtin.file:
+    path: "{{ service_user_facts.home }}/{{ item }}"
+    state: "directory"
+    owner: "{{ service_user_facts.name }}"
+    group: "{{ service_user_facts.name }}"
+    mode: "0755"
+  with_items: "{{ container_service_config.directories | default([]) }}"
+
+- name: Create config
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ service_user_facts.home }}/{{ item }}"
+    owner: "{{ service_user_facts.name }}"
+    group: "{{ service_user_facts.name }}"
+    mode: "0640"
+  with_items: "{{ container_service_config.templates | default([]) }}"

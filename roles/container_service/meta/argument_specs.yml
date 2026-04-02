@@ -1,0 +1,43 @@
+---
+argument_specs:
+  main:
+    description: "Argument specifications for docker_compose role"
+    options:
+      container_service_config:
+        type: "dict"
+        required: true
+        options:
+          user:
+            type: "dict"
+            required: true
+            options:
+              name:
+                type: "str"
+                required: true
+              home:
+                type: "str"
+                required: false
+              shell:
+                type: "str"
+                required: false
+                default: "/bin/bash"
+              create_home:
+                type: "bool"
+                required: false
+                default: true
+              system:
+                type: "bool"
+                required: false
+                default: true
+              provides_webservice:
+                type: "bool"
+                required: false
+                default: false
+          directories:
+            type: "list"
+            required: false
+            elements: "str"
+          templates:
+            type: "list"
+            required: false
+            elements: "str"

@@ -16,11 +16,11 @@ display = Display()
 class ActionModule(CryptoPluginMixin, ActionPluginMixin, ActionBase):
     def _record(self, task_vars, module_args, name, **options):
         return self.run_local_module(
-            "community.digitalocean.digital_ocean_domain_record",
+            "digitalocean.cloud.domain_record",
             task_vars,
             state=module_args["state"],
-            oauth_token=module_args["oauth_token"],
-            domain=module_args["domain"],
+            token=module_args["oauth_token"],
+            domain_name=module_args["domain"],
             type=module_args["type"],
             name=name,
             ttl=module_args["ttl"],
@@ -30,15 +30,15 @@ class ActionModule(CryptoPluginMixin, ActionPluginMixin, ActionBase):
     def _lookup_domain(self, task_vars, module_args, domain):
         if domain not in self.domain_records:
             lookup = self.run_local_module(
-                "community.digitalocean.digital_ocean_domain_record_info",
+                "digitalocean.cloud.domain_records_info",
                 task_vars,
                 oauth_token=module_args["oauth_token"],
                 type=module_args["type"],
-                domain=domain,
+                domain_name=domain,
             )
             self.domain_records[domain] = defaultdict(list)
             try:
-                for record in lookup["data"]["records"]:
+                for record in lookup["domain_records"]:
                     self.domain_records[domain][f"{record['name']}.{domain}"].append(
                         record
                     )
@@ -75,7 +75,6 @@ class ActionModule(CryptoPluginMixin, ActionPluginMixin, ActionBase):
                         task_vars,
                         module_args,
                         record["name"],
-                        force_update=True,
                         data=data,
                     )
                     self.display_changed(f"Created TXT record {record['name']}: {data}")
@@ -87,7 +86,7 @@ class ActionModule(CryptoPluginMixin, ActionPluginMixin, ActionBase):
                         task_vars,
                         module_args,
                         host_record["name"],
-                        record_id=host_record["id"],
+                        data=host_record["data"],
                     )
                     self.display_changed(
                         f"Removed TXT record {host_record['id']}: {host_record['name']}"

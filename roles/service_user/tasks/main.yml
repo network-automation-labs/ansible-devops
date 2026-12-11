@@ -7,7 +7,7 @@
       shell: "{{ service_user.shell | default('/bin/bash') }}"
       create_home: "{{ service_user.create_home | default(true) }}"
       system: "{{ service_user.system | default(false) }}"
-      groups: ["rootless-netman"]
+      groups: "{{ (service_user.groups | default([])) + ['rootless-netman'] }}"
       provides_webservice: "{{ service_user.provides_webservice | default(false) }}"
 
 - name: "Add Traefik Group"

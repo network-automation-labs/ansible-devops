@@ -29,3 +29,7 @@ argument_specs:
             type: "bool"
             required: false
             default: false
+          groups:
+            type: "list"
+            required: false
+            elements: "str"

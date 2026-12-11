@@ -1,0 +1,6 @@
+---
+- name: "Restart Service"
+  listen: "configuration changed"
+  ansible.builtin.systemd:
+    name: "{{ service_user_facts.name }}.service"
+    state: "restarted"

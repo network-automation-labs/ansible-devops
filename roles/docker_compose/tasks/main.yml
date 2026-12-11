@@ -8,9 +8,9 @@
     name: network_automation_labs.devops.container_service
   vars:
     container_service_config:
-      user: "{{ container_service_config.user }}"
-      directories: "{{ container_service_config.directories }}"
-      templates: "{{ container_service_config.templates }}"
+      user: "{{ docker_compose_config.user }}"
+      directories: "{{ docker_compose_config.directories }}"
+      templates: "{{ docker_compose_config.templates | default([]) }}"
 
 - name: "Retrieve Remote Compose Files"
   when: "docker_compose_config.remote_definitions is defined"
@@ -23,6 +23,7 @@
         group: "{{ service_user_facts.name }}"
         mode: "0640"
       with_items: "{{ docker_compose_config.remote_definitions | default([]) }}"
+      notify: "configuration changed"
     - name: "Record Compose File Name"
       ansible.builtin.set_fact:
         docker_compose_files: "{{ docker_compose_files + (docker_compose_config.remote_definitions | map(attribute='name')) }}"
@@ -37,6 +38,7 @@
         owner: "{{ service_user_facts.name }}"
         group: "{{ service_user_facts.name }}"
         mode: "0640"
+      notify: "configuration changed"
     - name: "Record Compose File Name"
       ansible.builtin.set_fact:
         docker_compose_files: "{{ docker_compose_files + ['docker-compose.yml'] }}"
@@ -79,6 +81,7 @@
         owner: "root"
         group: "root"
         mode: "0644"
+      notify: "systemd daemon-reload"
 
     - name: "Enable and Start the Service"
       ansible.builtin.systemd_service:
@@ -87,13 +90,13 @@
         enabled: true
         state: "started"
 
-    - name: "Disable the Restart Service"
-      become: true
-      become_user: "{{ service_user_facts.name }}"
-      environment:
-        XDG_RUNTIME_DIR: "/run/user/{{ service_user_facts.uid }}"
-      ansible.builtin.systemd_service:
-        scope: "user"
-        name: "podman-restart.service"
-        enabled: false
-        state: "stopped"
+    # - name: "Disable the Restart Service"
+    #   become: true
+    #   become_user: "{{ service_user_facts.name }}"
+    #   environment:
+    #     XDG_RUNTIME_DIR: "/run/user/{{ service_user_facts.uid }}"
+    #   ansible.builtin.systemd_service:
+    #     scope: "user"
+    #     name: "podman-restart.service"
+    #     enabled: false
+    #     state: "stopped"

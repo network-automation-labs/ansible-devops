@@ -1,0 +1,9 @@
+#[network]
+# Pasta is still sorta broken if apparmor is enabled. There is network
+# `signal` rule to allow podman to signal pasta. I don't really think
+# we need pasta right now, so I'm commenting it out, but leaving
+# this for reference.
+#rootless_port_forwarder = "pasta"
+
+[containers]
+log_driver = "journald"

@@ -6,6 +6,14 @@
       - "rootless-netman"
   notify: "systemd daemon-reload"
 
+- name: "Configure Podman"
+  ansible.builtin.template:
+    src: "etc/containers/containers.conf.j2"
+    dest: "/etc/containers.containers.conf"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+
 # NOTE: The following steps are only necessary until a newer Netavark is available
 # in the distro repos
 - name: "Determine Latest Netavark Version"

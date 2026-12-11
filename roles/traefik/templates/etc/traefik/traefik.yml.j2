@@ -3,8 +3,14 @@
 entryPoints:
   http:
     address: ':80'
+    transport:
+      respondingTimeouts:
+        readTimeout: 300s
   https:
     address: ':443'
+    transport:
+      respondingTimeouts:
+        readTimeout: 300s
   traefik:
     address: ':8080'
 

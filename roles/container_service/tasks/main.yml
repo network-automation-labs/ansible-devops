@@ -22,3 +22,4 @@
     group: "{{ service_user_facts.name }}"
     mode: "0640"
   with_items: "{{ container_service_config.templates | default([]) }}"
+  notify: "configuration changed"

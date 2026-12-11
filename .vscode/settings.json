@@ -11,5 +11,6 @@
   "ansible.python.interpreterPath": "/home/abates/local/devel/ansible-devops/.venv/bin/python",
   "[ansible]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
-  }
+  },
+  "python.autoComplete.extraPaths": ["./ansible_collections"]
 }

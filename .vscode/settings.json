@@ -12,5 +12,20 @@
   "[ansible]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "python.autoComplete.extraPaths": ["./ansible_collections"]
+  "python.autoComplete.extraPaths": ["./ansible_collections"],
+  "[python]": {
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.codeActionsOnSave": {
+      "source.fixAll.ruff": "explicit",
+      "source.organizeImports.ruff": "explicit"
+    }
+  },
+  "files.watcherExclude": {
+    "**/.venv/**": true
+  },
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportAttributeAccessIssue": "none",
+    "reportOptionalMemberAccess": "none"
+  }
 }

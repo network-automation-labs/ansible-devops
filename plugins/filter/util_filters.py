@@ -1,6 +1,8 @@
 """Various utility filters."""
 
+import re
 from collections.abc import Mapping
+from typing import Any
 
 import ansible.errors
 
@@ -72,12 +74,38 @@ def next_subids(subids, username, count=65536):
     raise ValueError("Could not determine next sub id")
 
 
+def scalar_items(values: dict[str, Any], *exclude_keys: str):
+    """Yield key/value pairs for single value quadlet config keys."""
+    if not values:
+        return
+
+    scalar_types = (int, float, complex, bool, str, bytes, type(None))
+    for key, value in values.items():
+        if key not in exclude_keys and isinstance(value, scalar_types):
+            yield key, value
+
+
 def set_uid_gid(config_dict, ansible_facts, username):
     return {
         **config_dict,
         "uid": ansible_facts["getent_passwd"][username][1],
         "gid": ansible_facts["getent_passwd"][username][2],
     }
+
+
+def to_camel_case(value: str):
+    return "".join([word.capitalize() for word in re.split(r"[-_]+", value)])
+
+
+def to_env_var(value: str):
+    return "_".join([word.upper() for word in re.split(r"[-_]+", value)])
+
+
+def to_snake_case(value: str):
+    value = value[0].lower() + value[1:]
+    return "".join(
+        f"_{char.lower()}" if char.isupper() else char.lower() for char in value
+    )
 
 
 class FilterModule:
@@ -89,5 +117,9 @@ class FilterModule:
             "deb_architecture": deb_architecture,
             "dict2tuple": dict2tuple,
             "next_subids": next_subids,
+            "scalar_items": scalar_items,
             "set_uid_gid": set_uid_gid,
+            "to_camel_case": to_camel_case,
+            "to_env_var": to_env_var,
+            "to_snake_case": to_snake_case,
         }

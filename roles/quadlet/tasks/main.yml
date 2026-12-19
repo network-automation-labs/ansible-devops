@@ -1,0 +1,59 @@
+---
+- name: "Setup Container Services"
+  ansible.builtin.include_role:
+    name: network_automation_labs.devops.container_service
+  vars:
+    container_service_config:
+      user: "{{ quadlet_config.user }}"
+      directories: "{{ quadlet_config.directories | default([]) }}"
+      templates: "{{ quadlet_config.templates | default([]) }}"
+
+- name: "Setup Podman Secrets"
+  become: true
+  become_user: "{{ service_user_facts.name }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ service_user_facts.uid }}"
+  containers.podman.podman_secret:
+    state: "present"
+    name: "{{ item.key }}"
+    data: "{{ item.value }}"
+  with_items: "{{ quadlet_config.secrets | default({}, true) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: "Create Quadlet Directory"
+  ansible.builtin.file:
+    path: "/etc/containers/systemd/users/{{ service_user_facts.uid }}/"
+    owner: "root"
+    group: "root"
+    mode: "755"
+    state: "directory"
+
+
+- name: "Create Unit Files"
+  ansible.builtin.include_tasks:
+    file: "create_unit_files.yml"
+  when: "quadlet_config.definition | default({}, true) | length > 0"
+
+- name: "Copy and enable unit files"
+  when: "quadlet_config.unit_files | default([], true) | length > 0"
+  block:
+    - name: "Copy Unit Files"
+      ansible.builtin.template:
+        src: "{{ item }}"
+        dest: "/etc/containers/systemd/users/{{ service_user_facts.uid }}/{{ item }}"
+        owner: "root"
+        group: "root"
+        mode: "0644"
+      with_items: "{{ quadlet_config.unit_files | default([]) }}"
+
+    - name: "Enable Service"
+      become: true
+      become_user: "{{ service_user_facts.name }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ service_user_facts.uid }}"
+      ansible.builtin.systemd_service:
+        scope: "user"
+        name: "{{ quadlet_config.name }}.service"
+        daemon_reload: true
+        state: "{% if quadlet_config.enabled | default(true) %}started{% else %}stopped{% endif %}"

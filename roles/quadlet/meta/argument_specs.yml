@@ -1,0 +1,321 @@
+---
+argument_specs:
+  main:
+    short_description: "Deploy and manage Podman quadlet units for a system service"
+    description: "Argument specifications for quadlet role"
+    options:
+      quadlet_config:
+        description: "Configuration for the service user, and for either the supplied quadlet unit files or the declarative definition the role generates them from."
+        type: "dict"
+        required: true
+        mutually_exclusive:
+          - definition
+          - unit_files
+        required_one_of:
+          - ["definition", "unit_files"]
+        options:
+          name:
+            description: "Identifier for this quadlet stack (e.g. 'immich'). Used to name the generated default network and other stack-scoped resources, and as the systemd unit name in unit_files mode."
+            type: str
+            required: true
+          enabled:
+            description: "Controls whether the managed systemd service is enabled and started (true) or stopped (false)."
+            type: bool
+            default: true
+          secrets:
+            description: "Dictionary of secret name to secret value; each entry is created as a Podman secret available to the service's containers."
+            type: "dict"
+            required: false
+          user:
+            description: "Defines the system user account under which the quadlet unit files are installed and the systemd user service runs."
+            type: "dict"
+            required: true
+            options:
+              name:
+                description: "Name of the system user account to create or use for running the quadlet units."
+                type: "str"
+                required: true
+              home:
+                description: "Path to the home directory for the service user account. Defaults to the system default for the user module when unset."
+                type: "str"
+                required: false
+              shell:
+                description: "Login shell assigned to the service user account."
+                type: "str"
+                required: false
+                default: "/bin/bash"
+              create_home:
+                description: "Controls whether a home directory is created for the service user account."
+                type: "bool"
+                required: false
+                default: true
+              system:
+                description: "Controls whether the service user account is created as a system account (no login, reserved UID range)."
+                type: "bool"
+                required: false
+                default: true
+              provides_webservice:
+                description: "Flags whether the service run by this user provides a web service, used elsewhere in the role/dependent roles (e.g. reverse proxy integration)."
+                type: "bool"
+                required: false
+                default: false
+              groups:
+                description: "List of additional group names the service user account should belong to."
+                type: "list"
+                required: false
+                elements: "str"
+          directories:
+            description: "List of directory paths to create and own as the service user, before unit files are installed."
+            type: "list"
+            required: false
+            elements: "str"
+          templates:
+            description: "List of template source files to render into the service user's runtime/config layout, independent of quadlet unit generation."
+            type: "list"
+            required: false
+            elements: "str"
+          unit_files:
+            description: "List of existing quadlet unit file templates supplied by the caller, installed as-is instead of generating units from a declarative definition. Mutually exclusive with definition."
+            type: list
+            required: false
+            elements: "str"
+          definition:
+            description: "Declarative description of the services and networks to generate quadlet unit files for, as an alternative to supplying unit_files directly. Mutually exclusive with unit_files."
+            type: "dict"
+            required: false
+            options:
+              networks:
+                description: "Explicitly defined networks, each generating a corresponding <name>.network quadlet unit. Referenced by name from a service's networks list."
+                type: "list"
+                required: false
+                default: []
+                elements: "dict"
+                options:
+                  name:
+                    description: "Name of the network; used as the generated <name>.network unit's filename (unless external) and referenced by services."
+                    type: "str"
+                    required: true
+                  external:
+                    description: "When true, the network is assumed to already exist (created outside this definition) and is not created by this role; services may still attach to it by name. All other options on this network entry are ignored."
+                    type: "bool"
+                    required: false
+                    default: false
+                  driver:
+                    description: "Podman network driver to use for this network."
+                    type: "str"
+                    required: false
+                    default: "bridge"
+                    choices: ["bridge", "macvlan", "ipvlan"]
+                  internal:
+                    description: "When true, the network has no external connectivity (no default route to the outside)."
+                    type: "bool"
+                    required: false
+                    default: false
+                  ipv6:
+                    description: "Enables IPv6 addressing for containers attached to this network."
+                    type: "bool"
+                    required: false
+                    default: false
+                  disable_dns:
+                    description: "Disables Podman's built-in DNS resolution for containers attached to this network."
+                    type: "bool"
+                    required: false
+                    default: false
+                  subnets:
+                    description: "List of subnet CIDRs to assign to the network."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  gateways:
+                    description: "List of gateway IP addresses corresponding to the network's subnets."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  ip_ranges:
+                    description: "List of IP ranges, within the configured subnets, from which container addresses are allocated."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  dns:
+                    description: "List of DNS server addresses to configure for containers attached to this network."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  options:
+                    description: "Free-form key/value options passed through to the network driver."
+                    type: "dict"
+                    required: false
+                  labels:
+                    description: "Free-form key/value labels applied to the generated network."
+                    type: "dict"
+                    required: false
+              services:
+                description: "Services to generate as <name>.container quadlet units, each describing one Podman container and how it runs."
+                type: "list"
+                required: true
+                elements: "dict"
+                options:
+                  name:
+                    description: "Name of the service; used as the generated <name>.container unit's filename and referenced by other services' depends_on."
+                    type: "str"
+                    required: true
+                  description:
+                    description: "Human-readable description for the generated systemd unit's [Unit] Description= field."
+                    type: "str"
+                    required: false
+                  image:
+                    description: "Container image reference to run for this service."
+                    type: "str"
+                    required: true
+                  command:
+                    description: "Command and arguments to run inside the container, overriding the image's default command."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  entrypoint:
+                    description: "Overrides the image's default entrypoint."
+                    type: "str"
+                    required: false
+                  environment:
+                    description: "Dictionary of environment variable name/value pairs set in the container."
+                    type: "dict"
+                    required: false
+                  environment_files:
+                    description: "List of paths to environment files loaded into the container."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  networks:
+                    description: "List of network attachments for this service: 'host', 'none', 'private', or names of networks defined in definition.networks. Leave empty/unset to attach the automatically generated default network."
+                    type: "list"
+                    required: false
+                    default: []
+                    elements: "str"
+                  ports:
+                    description: "List of port publish specifications (e.g. '8080:80') exposed from the container to the host."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  volumes:
+                    description: "List of volume mount specifications (e.g. '/host/path:/container/path:Z') for the container."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  secrets:
+                    description: "List of secret names, referencing keys in quadlet_config.secrets, to make available to the container."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  user:
+                    description: "User (name or UID) the container's main process runs as, inside the container."
+                    type: "str"
+                    required: false
+                  group:
+                    description: "Group (name or GID) the container's main process runs as, inside the container."
+                    type: "str"
+                    required: false
+                  labels:
+                    description: "Free-form key/value labels applied to the generated container."
+                    type: "dict"
+                    required: false
+                  annotations:
+                    description: "Free-form key/value OCI annotations applied to the generated container."
+                    type: "dict"
+                    required: false
+                  working_dir:
+                    description: "Working directory set for the container's main process."
+                    type: "str"
+                    required: false
+                  pull:
+                    description: "Controls when the container image is pulled relative to the local image cache."
+                    type: "str"
+                    required: false
+                    choices: ["always", "missing", "never", "newer"]
+                  auto_update:
+                    description: "Configures Podman's auto-update label for this container, controlling how it is automatically updated."
+                    type: "str"
+                    required: false
+                    choices: ["registry", "local"]
+                  read_only:
+                    description: "Mounts the container's root filesystem as read-only when true."
+                    type: "bool"
+                    required: false
+                    default: false
+                  add_capabilities:
+                    description: "List of additional Linux capabilities granted to the container beyond the default set."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  drop_capabilities:
+                    description: "List of Linux capabilities removed from the container's default set."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  devices:
+                    description: "List of host device paths (or host:container mappings) exposed inside the container."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  health_cmd:
+                    description: "Command run inside the container to determine its health status."
+                    type: "str"
+                    required: false
+                  health_interval:
+                    description: "Interval between successive health check runs."
+                    type: "str"
+                    required: false
+                  health_retries:
+                    description: "Number of consecutive failures of health_cmd needed to report the container as unhealthy."
+                    type: "int"
+                    required: false
+                  health_start_period:
+                    description: "Initial grace period before health check failures count against health_retries, allowing the container time to start up."
+                    type: "str"
+                    required: false
+                  health_timeout:
+                    description: "Maximum time a single health_cmd run may take before it is considered failed."
+                    type: "str"
+                    required: false
+                  health_on_failure:
+                    description: "Action taken when the container turns unhealthy."
+                    type: "str"
+                    required: false
+                    choices: ["none", "kill", "restart", "stop"]
+                  health_log_destination:
+                    description: "Destination for health check log output: 'none', 'local', 'events_logger', or a directory path."
+                    type: "str"
+                    required: false
+                  health_max_log_count:
+                    description: "Maximum number of attempts kept in the health check log. 0 keeps all attempts."
+                    type: "int"
+                    required: false
+                  health_startup_cmd:
+                    description: "Startup health check command, run instead of health_cmd until it succeeds, for containers that take time to become ready."
+                    type: "str"
+                    required: false
+                  health_startup_interval:
+                    description: "Interval between successive startup health check runs."
+                    type: "str"
+                    required: false
+                  health_startup_retries:
+                    description: "Number of consecutive failures of health_startup_cmd allowed before the container is considered failed to start."
+                    type: "int"
+                    required: false
+                  health_startup_success:
+                    description: "Number of successful runs of health_startup_cmd required before switching over to the regular health_cmd checks."
+                    type: "int"
+                    required: false
+                  health_startup_timeout:
+                    description: "Maximum time a single health_startup_cmd run may take before it is considered failed."
+                    type: "str"
+                    required: false
+                  depends_on:
+                    description: "List of other service names, from this same definition, that this service's unit should start after and require."
+                    type: "list"
+                    required: false
+                    elements: "str"
+                  extra_args:
+                    description: "Escape hatch for additional raw arguments passed through to the container via PodmanArgs=, for options not otherwise exposed by this spec."
+                    type: "list"
+                    required: false
+                    elements: "str"

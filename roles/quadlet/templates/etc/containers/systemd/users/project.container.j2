@@ -1,0 +1,77 @@
+#jinja2:lstrip_blocks: True
+[Install]
+WantedBy=default.target
+
+[Unit]
+{% if quadlet_service.description | default("", true) %}
+Description={{ quadlet_service.description }}
+{% endif %}
+{% for dependency in quadlet_service.depends_on | default([], true) %}
+After={{ dependency }}.service
+Requires={{ dependency }}.service
+{% endfor %}
+
+[Container]
+Image={{ quadlet_service.image }}
+{% if quadlet_service.command | default("", true) %}
+Exec={{ quadlet_service.command | join(' ') }}
+{% endif %}
+{% for key, value in quadlet_service | network_automation_labs.devops.scalar_items("name", "image", "description") %}
+    {% if value is not none %}
+{{ key | network_automation_labs.devops.to_camel_case }}={{ value if value is not boolean else value | string | lower }}
+    {% endif %}
+{% endfor %}
+{% if quadlet_service.health_cmd | default("", true) %}
+Notify=healthy
+{% endif %}
+
+{% for key, value in (quadlet_service.environment | default({}, true)).items() %}
+Environment={{ key }}={{ value }}
+{% endfor %}
+{% for env_file in quadlet_service.environment_files | default([], true) %}
+EnvironmentFile={{ env_file }}
+{% endfor %}
+
+{% if quadlet_service.networks | default([], true) | length > 0 %}
+    {% for network in quadlet_service.networks %}
+        {% if network in ['host', 'none', 'private'] or network in (quadlet_external_networks | default([], true)) %}
+Network={{ network }}
+        {% else %}
+Network={{ network }}.network
+        {% endif %}
+    {% endfor %}
+{% elif quadlet_default_network in (quadlet_external_networks | default([], true)) %}
+Network={{ quadlet_default_network }}
+{% else %}
+Network={{ quadlet_default_network }}.network
+{% endif %}
+{% for port in quadlet_service.ports | default([], true) %}
+PublishPort={{ port }}
+{% endfor %}
+{% for volume in quadlet_service.volumes | default([], true) %}
+Volume={{ volume }}
+{% endfor %}
+{% for secret in quadlet_service.secrets | default([], true) %}
+Secret={{ secret }},type=env,target={{ secret | network_automation_labs.devops.to_env_var }}
+{% endfor %}
+{% for key, value in (quadlet_service.labels | default({}, true)).items() %}
+Label={{ key }}={{ value }}
+{% endfor %}
+{% for key, value in (quadlet_service.annotations | default({}, true)).items() %}
+Annotation={{ key }}={{ value }}
+{% endfor %}
+{% for capability in quadlet_service.add_capabilities | default([], true) %}
+AddCapability={{ capability }}
+{% endfor %}
+{% for capability in quadlet_service.drop_capabilities | default([], true) %}
+DropCapability={{ capability }}
+{% endfor %}
+{% for device in quadlet_service.devices | default([], true) %}
+AddDevice={{ device }}
+{% endfor %}
+{% for arg in quadlet_service.extra_args | default([], true) %}
+PodmanArgs={{ arg }}
+{% endfor %}
+
+[Service]
+Restart=on-failure

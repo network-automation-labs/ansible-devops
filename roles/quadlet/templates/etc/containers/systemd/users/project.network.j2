@@ -1,0 +1,33 @@
+#jinja2:lstrip_blocks: True
+[Unit]
+Description=Quadlet-managed Podman network: {{ quadlet_network.name }}
+
+[Network]
+Driver={{ quadlet_network.driver }}
+{% if quadlet_network.internal %}
+Internal=true
+{% endif %}
+{% if quadlet_network.ipv6 %}
+IPv6=true
+{% endif %}
+{% if quadlet_network.disable_dns %}
+DisableDNS=true
+{% endif %}
+{% for subnet in quadlet_network.subnets | default([], true) %}
+Subnet={{ subnet }}
+{% endfor %}
+{% for gateway in quadlet_network.gateways | default([], true) %}
+Gateway={{ gateway }}
+{% endfor %}
+{% for ip_range in quadlet_network.ip_ranges | default([], true) %}
+IPRange={{ ip_range }}
+{% endfor %}
+{% for dns_server in quadlet_network.dns | default([], true) %}
+DNS={{ dns_server }}
+{% endfor %}
+{% for key, value in (quadlet_network.options | default({}, true)).items() %}
+Options={{ key }}={{ value }}
+{% endfor %}
+{% for key, value in (quadlet_network.labels | default({}, true)).items() %}
+Label={{ key }}={{ value }}
+{% endfor %}

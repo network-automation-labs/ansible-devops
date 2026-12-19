@@ -1,0 +1,5 @@
+---
+quadlet_config:
+  enabled: true
+  directories: []
+  templates: []

@@ -1,0 +1,54 @@
+---
+- name: "Determine Default Network Name"
+  ansible.builtin.set_fact:
+    quadlet_default_network_name: "default-{{ quadlet_config.name }}"
+
+- name: "Build List Of Networks To Create"
+  ansible.builtin.set_fact:
+    quadlet_networks_to_create: "{{ quadlet_config.definition | network_automation_labs.devops.quadlet_networks_to_create(quadlet_default_network_name) }}"
+
+- name: "Determine External Network Names"
+  ansible.builtin.set_fact:
+    quadlet_external_network_names: "{{ quadlet_config.definition | network_automation_labs.devops.quadlet_external_network_names }}"
+
+- name: "Create Quadlet Networks"
+  ansible.builtin.template:
+    src: "etc/containers/systemd/users/project.network.j2"
+    dest: "/etc/containers/systemd/users/{{ service_user_facts.uid }}/{{ quadlet_config.name }}-{{ item.name }}.network"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  loop: "{{ quadlet_networks_to_create }}"
+  loop_control:
+    label: "{{ item.name }}"
+  vars:
+    quadlet_network: "{{ item }}"
+
+- name: "Create Quadlet Services"
+  ansible.builtin.template:
+    src: "etc/containers/systemd/users/project.container.j2"
+    dest: "/etc/containers/systemd/users/{{ service_user_facts.uid }}/{{ quadlet_config.name }}-{{ item.name }}.container"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  loop: "{{ quadlet_config.definition.services }}"
+  loop_control:
+    label: "{{ item.name }}"
+  vars:
+    quadlet_service: "{{ item }}"
+    quadlet_default_network: "{{ quadlet_default_network_name }}"
+    quadlet_external_networks: "{{ quadlet_external_network_names }}"
+
+- name: "Enable Quadlet Services"
+  become: true
+  become_user: "{{ service_user_facts.name }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ service_user_facts.uid }}"
+  ansible.builtin.systemd_service:
+    scope: "user"
+    name: "{{ quadlet_config.name }}-{{ item.name }}.service"
+    daemon_reload: true
+    state: "{% if quadlet_config.enabled | default(true) %}started{% else %}stopped{% endif %}"
+  loop: "{{ quadlet_config.definition.services }}"
+  loop_control:
+    label: "{{ item.name }}"

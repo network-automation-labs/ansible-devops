@@ -1,0 +1,10 @@
+#!/bin/sh
+# Remove a docker-compose backed systemd service
+
+SYSCTL="systemctl"
+
+if [ "$(id -u)" -ne 0 ]; then
+    SYSCTL="systemctl --user"
+fi
+
+SYSCTL disable --now $service_name

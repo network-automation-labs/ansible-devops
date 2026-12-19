@@ -23,3 +23,14 @@
     mode: "0640"
   with_items: "{{ container_service_config.templates | default([]) }}"
   notify: "configuration changed"
+
+- name: Copy Utilities
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/{{ item }}"
+    owner: root
+    group: root
+    mode: '0755'
+  with_items:
+    - usr/local/bin/cslogs
+    - usr/local/bin/rmqs

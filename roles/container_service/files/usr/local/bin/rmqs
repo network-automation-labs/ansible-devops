@@ -1,0 +1,51 @@
+#!/bin/sh
+# Remove a quadlet backed service
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "This script must be run as root" >&2
+    exit 1
+fi
+
+if [ "$#" -lt 2 ]; then
+    printf "Usage: %s <user> <service-name>\n" "$0" >&2
+    exit 2
+fi
+
+SERVICE_USER=$1
+SERVICE_UID=$(id -u $SERVICE_USER)
+if [ "$?" -ne 0 ]; then
+    echo "Failed to look up UID of $SERVICE_USER" >&2
+    exit 3
+fi
+
+SERVICE_NAME=$2
+
+QUADLET_DIR=/etc/containers/systemd/users/$SERVICE_UID
+
+if [ ! -d $QUADLET_DIR ]; then
+    echo "$QUADLET_DIR is not a directory" >&2
+    exit 4
+fi
+
+QUADLET_UNITS=$(podman quadlet list --filter "name=${SERVICE_NAME}-*" --format "{{.Path}}:{{.UnitName}}" | grep -P "^$QUADLET_DIR")
+
+if [ -z $QUADLET_UNITS ] ; then
+    echo "Could not find podman unit files for service $SERVICE_NAME in $QUADLET_DIR" >&2
+    exit 5
+fi
+
+# Stop and disable the services
+for unit in  $QUADLET_UNITS ; do
+    UNIT_PATH=$(echo $unit | awk -F: '{print $1}')
+    UNIT_NAME=$(echo $unit | awk -F: '{print $2}')
+    case $UNIT_PATH in
+        "$QUADLET_DIR"*)
+            echo "Stopping $UNIT_NAME"
+            systemctl --user --machine $SERVICE_USER@ stop $UNIT_NAME
+            rm $UNIT_PATH
+            ;;
+    esac
+done
+
+systemctl daemon-reload
+systemctl --user --machine $SERVICE_USER@ daemon-reload

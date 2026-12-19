@@ -122,6 +122,20 @@
       mode: "0644"
       create: "{{ traefik_docker_enabled }}"
 
+- block:
+    - name: "Remove old legacy-traefik.network config"
+      ansible.builtin.file:
+        path: /etc/containers/systemd/legacy-traefik.network
+        state: absent
+      notify:
+        - "systemd daemon-reload"
+        - "restart traefik"
+    - name: "Remove old systemd-legacy-traefik podman network"
+      containers.podman.podman_network:
+        name: "systemd-legacy-traefik"
+        state: absent
+  when: not traefik_docker_enabled
+
 - name: "Install Configuration Packages"
   ansible.builtin.package:
     name:
@@ -132,6 +146,7 @@
   ansible.builtin.systemd:
     name: "{{ item }}"
     enabled: true
+    daemon-reload: true
     state: "started"
   with_items:
     - "traefik.service"
